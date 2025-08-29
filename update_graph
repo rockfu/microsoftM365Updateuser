@@ -1,0 +1,5 @@
+
+#batch update user data
+Connect-MgGraph -Scopes "User.ReadWrite.All","Organization.Read.All","Team.ReadBasic.All"
+
+Import-CSV –Path D:\msupdate2.csv | ForEach-Object { Update-MgUser -UserId $_.UserPrincipalName -DisplayName $_.DisplayName -GivenName $_.FirstName -Surname $_.LastName -Department $_.Department}

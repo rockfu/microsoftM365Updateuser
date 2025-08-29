@@ -1,0 +1,41 @@
+# Import the Microsoft Graph modules,data field : UserPrincipalName,Department
+#UserPrincipalName email, Department import first
+Import-Module Microsoft.Graph.Groups
+Import-Module Microsoft.Graph.Users
+
+# Connect to Microsoft Graph with required scopes
+Connect-MgGraph -Scopes "User.ReadWrite.All", "Group.ReadWrite.All", "GroupMember.ReadWrite.All"
+
+# Path to the CSV file
+$CsvFilePath = "D:\gpadd.csv"
+
+# Import users and group names from the CSV file
+$Entries = Import-Csv -Path $CsvFilePath
+
+foreach ($Entry in $Entries) {
+    # Get the user by UserPrincipalName
+    $UserObject = Get-MgUser -Filter "userPrincipalName eq '$($Entry.UserPrincipalName)'" -ErrorAction SilentlyContinue
+    
+    if ($UserObject) {
+        # Get the group by DisplayName
+        $GroupObject = Get-MgGroup -Filter "displayName eq '$($Entry.Department)'" -ErrorAction SilentlyContinue
+        
+        if ($GroupObject) {
+            $GroupId = $GroupObject.Id
+            # Check if the user is already a member of the group
+            $ExistingMember = Get-MgGroupMember -GroupId $GroupId | Where-Object { $_.Id -eq $UserObject.Id }
+            
+            if ($ExistingMember) {
+                Write-Host "User $($UserObject.UserPrincipalName) is already a member of group '$($Entry.Department)'." -ForegroundColor Yellow
+            } else {
+                # Add the user to the group
+                New-MgGroupMember -GroupId $GroupId -DirectoryObjectId $UserObject.Id
+                Write-Host "User $($UserObject.UserPrincipalName) added to group '$($Entry.Department)'." -ForegroundColor Green
+            }
+        } else {
+            Write-Host "Group '$($Entry.Department)' not found in Entra ID." -ForegroundColor Red
+        }
+    } else {
+        Write-Host "User $($Entry.UserPrincipalName) not found in Entra ID." -ForegroundColor Red
+    }
+}
