@@ -1,0 +1,4 @@
+Install-Module Microsoft.Graph
+Import-Module Microsoft.Graph.Authentication
+Connect-MgGraph -Scopes "User.ReadWrite.All"
+Set-MgUserPhotoContent –UserId 's20221810@hk1946.com' -InFile 'H:\student_photo\resize2022\eclass\s20221810.jpg'
